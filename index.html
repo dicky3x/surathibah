@@ -32,7 +32,7 @@
     }
 
     /* Styling Khusus Dokumen A4 Resmi Kemenkeu */
-    #letter-paper {
+    #letter-paper, #nota-paper {
       width: 210mm;
       min-height: 297mm;
       background: #ffffff;
@@ -104,13 +104,18 @@
       padding: 24px;
       background: #cbd5e1;
       border-radius: 0.75rem;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
     }
+    #nota-paper { background:#fff; }
+    .nota-table td { vertical-align: top; padding: 1px 0; }
 
     @media print {
       body * {
         visibility: hidden;
       }
-      #letter-paper, #letter-paper * {
+      #letter-paper, #letter-paper *, #nota-paper, #nota-paper * {
         visibility: visible;
       }
       #letter-paper {
@@ -173,7 +178,7 @@
             <span class="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded">Auto-Extract + OCR</span>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <!-- Upload pengantar.pdf -->
             <label for="file-pengantar" class="group relative flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl bg-slate-50 hover:bg-blue-50/40 transition cursor-pointer text-center">
               <svg class="w-7 h-7 text-blue-600 mb-1.5 group-hover:scale-105 transition" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -192,6 +197,15 @@
               <span class="text-xs font-semibold text-slate-800">Upload NPHD.pdf</span>
               <span id="status-nphd" class="text-[11px] text-slate-500 mt-1 line-clamp-1">Naskah Perjanjian Hibah</span>
               <input id="file-nphd" type="file" accept="application/pdf" class="hidden" onchange="handleFileUpload(event, 'nphd')" />
+            </label>
+            <!-- Upload ringkasan hibah -->
+            <label for="file-ringkasan" class="group relative flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 hover:border-amber-500 rounded-xl bg-slate-50 hover:bg-amber-50/50 cursor-pointer transition text-center">
+              <svg class="w-7 h-7 text-amber-600 mb-1.5 group-hover:scale-105 transition" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span class="text-xs font-semibold text-slate-800">Upload Ringkasan Hibah</span>
+              <span id="status-ringkasan" class="text-[11px] text-slate-500 mt-1 line-clamp-1">Sumber kode &amp; nama satker</span>
+              <input id="file-ringkasan" type="file" accept="application/pdf" class="hidden" onchange="handleFileUpload(event, 'ringkasan')" />
             </label>
           </div>
 
@@ -271,6 +285,7 @@
 
           <hr class="border-slate-100" />
 
+          <div id="crosscheck" class="hidden p-2.5 rounded-lg text-xs border"></div>
           <!-- Referensi Surat Pengantar & NPHD -->
           <div class="space-y-3">
             <div>
@@ -327,11 +342,49 @@
                 <textarea id="raw-pengantar" rows="3" readonly class="w-full mt-0.5 p-2 text-[11px] font-mono bg-slate-50 border border-slate-200 rounded text-slate-600"></textarea>
               </div>
               <div>
+                <span class="text-[10px] font-bold uppercase text-slate-400">Teks Ringkasan Hibah:</span>
+                <textarea id="raw-ringkasan" rows="3" readonly class="w-full mt-0.5 mb-2 p-2 text-[11px] font-mono bg-slate-50 border border-slate-200 rounded text-slate-600"></textarea>
                 <span class="text-[10px] font-bold uppercase text-slate-400">Teks NPHD.pdf:</span>
                 <textarea id="raw-nphd" rows="3" readonly class="w-full mt-0.5 p-2 text-[11px] font-mono bg-slate-50 border border-slate-200 rounded text-slate-600"></textarea>
               </div>
             </div>
           </details>
+        </section>
+              <!-- Card 3: Nota Dinas (Halaman 2) -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
+          <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">3</span>
+            Nota Dinas Pengantar (Halaman 2)
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Nota Dinas</label>
+              <input type="text" id="inp-nomor-nd" oninput="updatePreview()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Nota Dinas</label>
+              <input type="text" id="inp-tanggal-nd" oninput="updatePreview()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+            </div>
+          </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Yth (tujuan nota dinas)</label>
+              <input type="text" id="inp-yth-nd" oninput="updatePreview()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Dari (pembuat nota dinas)</label>
+              <input type="text" id="inp-dari-nd" oninput="updatePreview()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+            </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Jumlah hibah yang diregister</label>
+              <input type="text" id="inp-jumlah-hibah" oninput="updatePreview()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Nama penandatangan nota dinas</label>
+              <input type="text" id="inp-ttd-nd" oninput="updatePreview()" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500">Hal, satker, bentuk hibah, pemberi hibah, dan surat pengantar mengikuti data surat penetapan di atas.</p>
         </section>
       </div>
 
@@ -446,6 +499,45 @@
               Dokumen ini telah ditandatangani menggunakan sertifikat elektronik yang diterbitkan oleh Balai Besar Sertifikasi Elektronik (BSrE), BSSN. Untuk memastikan keaslian tanda tangan elektronik, silakan pindai QR Code pada laman https://satu.kemenkeu.go.id atau unggah dokumen pada laman https://tte.komdigi.go.id/verifyPDF
             </div>
           </div>
+          <!-- KERTAS A4 NOTA DINAS (HALAMAN 2) -->
+          <div id="nota-paper" class="shadow-xl">
+            <div>
+              <div class="kop-kemenkeu">
+                <div style="font-size: 11.5pt; font-weight: bold;">KEMENTERIAN KEUANGAN REPUBLIK INDONESIA</div>
+                <div style="font-size: 10.5pt; font-weight: bold;">DIREKTORAT JENDERAL PERBENDAHARAAN</div>
+                <div style="font-size: 10.5pt; font-weight: bold;">KANTOR WILAYAH DIREKTORAT JENDERAL PERBENDAHARAAN PROVINSI<br />RIAU</div>
+                <div class="kop-alamat">
+                  Jalan Jenderal Sudirman No. 249, Pekanbaru 28116; TELEPON (0761) 22686; FAKSIMILI (0761) 22647; SUREL:<br />
+                  kanwildjpbriau@kemenkeu.go.id; SITUS: www.djpb.kemenkeu.go.id/kanwil/riau
+                </div>
+              </div>
+              <hr class="kop-divider" />
+              <div style="text-align:center; margin: 14px 0 16px;">
+                <div>NOTA DINAS</div>
+                <div>NOMOR <span id="nd-nomor"></span></div>
+              </div>
+              <table class="nota-table" style="width:100%; border-collapse:collapse; border-top:1px solid #000; border-bottom:1px solid #000; margin-bottom:18px;">
+                <tr><td style="width:70px;">Yth</td><td style="width:14px;">:</td><td id="nd-yth"></td></tr>
+                <tr><td>Dari</td><td>:</td><td id="nd-dari"></td></tr>
+                <tr><td>Hal</td><td>:</td><td id="nd-hal"></td></tr>
+                <tr><td>Tanggal</td><td>:</td><td id="nd-tanggal"></td></tr>
+              </table>
+              <p class="justify-text" style="text-indent:36px; margin-bottom:10px;" id="nd-p1"></p>
+              <ol style="margin:0 0 10px 0; padding-left:26px; list-style:decimal;" class="justify-text">
+                <li id="nd-li1" style="margin-bottom:4px;"></li>
+                <li id="nd-li2"></li>
+              </ol>
+              <p class="justify-text" style="text-indent:36px; margin-bottom:10px;" id="nd-p2"></p>
+              <p class="justify-text" style="text-indent:36px; margin-bottom:24px;">Atas perhatian Bapak, kami ucapkan terima kasih.</p>
+              <div style="display:flex; justify-content:flex-end;">
+                <div style="width:245px; text-align:left; line-height:1.25;">
+                  <div style="margin: 60px 0 4px 0; font-style: italic; color:#374151; font-size:10pt;">Ditandatangani secara elektronik</div>
+                  <div id="nd-ttd"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
         </div>
       </div>
 
@@ -475,6 +567,12 @@
       tanggalPengantar: '28 September 2026',
       nomorNphd: '900.1.5/BKBP-Wasnas/187',
       kakanwil: 'Meirijal Nur',
+      nomorND: '[@NomorND]',
+      tanggalND: '[@TanggalND]',
+      ythND: 'Kepala Kantor Wilayah Direktorat Jenderal Perbendaharaan Provinsi Riau',
+      dariND: 'Kepala Bidang Pembinaan Pelaksanaan Anggaran I',
+      jumlahHibah: '1 (satu)',
+      ttdND: 'Puji Hartanto',
       tembusan: [
         'Direktur Jenderal Anggaran',
         'Direktur Sistem Informasi dan Teknologi Perbendaharaan',
@@ -502,6 +600,8 @@
       document.getElementById('inp-tanggal-pengantar').value = state.tanggalPengantar;
       document.getElementById('inp-nomor-nphd').value = state.nomorNphd;
       document.getElementById('inp-kakanwil').value = state.kakanwil;
+      const nd = {'inp-nomor-nd':'nomorND','inp-tanggal-nd':'tanggalND','inp-yth-nd':'ythND','inp-dari-nd':'dariND','inp-jumlah-hibah':'jumlahHibah','inp-ttd-nd':'ttdND'};
+      for (const id in nd) document.getElementById(id).value = state[nd[id]];
       renderTembusanEditor();
       updatePreview();
     }
@@ -543,15 +643,15 @@
     }
 
     function syncPemberiToTembusan() {
-      const pemberi = document.getElementById('inp-pemberi-hibah').value.trim();
-      if (pemberi && state.tembusan.length >= 5) {
-        const prefix = pemberi.toLowerCase().startsWith('kepala ') ? '' : 'Kepala ';
-        state.tembusan[4] = `${prefix}${pemberi}`;
-        renderTembusanEditor();
-      }
+      let p = document.getElementById('inp-pemberi-hibah').value.trim();
+      if (!p || state.tembusan.length < 5) return;
+      p = p.replace(/Badan Kesatuan Bangsa dan Politik/i, 'Badan Kesbangpol').replace(/Kabupaten/i, 'Kab.');
+      const org = /^(badan|dinas|kantor|biro|inspektorat|sekretariat|satuan|balai|bagian)\b/i.test(p);
+      state.tembusan[4] = (org && !/^kepala /i.test(p)) ? 'Kepala ' + p : p;
+      renderTembusanEditor();
     }
 
-    function updatePreview() {
+    function updatePreviewLetter() {
       state.nomorPenetapan = document.getElementById('inp-nomor-penetapan').value;
       state.tanggalPenetapan = document.getElementById('inp-tanggal-penetapan').value;
       state.sifat = document.getElementById('inp-sifat').value;
@@ -603,12 +703,69 @@
       });
     }
 
+
+    const $ = id => document.getElementById(id);
+    let src = { pengantar: {}, nphd: {}, ringkasan: {} };
+    function updatePreview() {
+      updatePreviewLetter();
+      const nd = {'inp-nomor-nd':'nomorND','inp-tanggal-nd':'tanggalND','inp-yth-nd':'ythND','inp-dari-nd':'dariND','inp-jumlah-hibah':'jumlahHibah','inp-ttd-nd':'ttdND'};
+      for (const id in nd) state[nd[id]] = $(id).value;
+      const b = state.bentukHibah, e = escapeHtml;
+      $('nd-nomor').textContent = state.nomorND;
+      $('nd-yth').textContent = state.ythND;
+      $('nd-dari').textContent = state.dariND;
+      $('nd-hal').textContent = `Penetapan Nomor Register Hibah Langsung dalam Bentuk ${b} untuk Satker ${state.namaSatker}`;
+      $('nd-tanggal').textContent = state.tanggalND;
+      $('nd-p1').textContent = `Sehubungan dengan Surat ${state.pengirimPengantar} Nomor: ${state.nomorPengantar} tanggal ${state.tanggalPengantar}, dengan ini kami sampaikan penetapan Nomor Register Hibah Langsung dalam bentuk ${b} yang diterima sebagai berikut:`;
+      $('nd-li1').innerHTML = `Melalui surat tersebut, ${e(state.pengirimPengantar)} menyampaikan permintaan nomor register atas ${e(state.jumlahHibah)} hibah langsung dalam <b>bentuk ${e(b)}</b> yang diterima satker dari ${e(state.pemberiHibah)}.`;
+      $('nd-li2').textContent = 'Atas hibah yang diterima dimaksud, berdasarkan Peraturan Menteri Keuangan Nomor 99/PMK.05/2017 tentang Administrasi Pengelolaan Hibah, menurut hemat kami telah memenuhi syarat untuk diterbitkan nomor register.';
+      $('nd-p2').textContent = `Berkenaan dengan hal tersebut, terlampir kami sampaikan konsep/net surat kepada KPA Satker ${state.namaSatker} untuk mohon penetapan.`;
+      $('nd-ttd').textContent = state.ttdND;
+    }
+    function setSatker(source, name) { src[source].satker = name; reconcile(); }
+    const normS = x => (x || '').toLowerCase().replace(/kelas\s+\w+/g, '').replace(/[^a-z0-9]/g, '');
+    function reconcile() {
+      const r = src.ringkasan, n = src.nphd, p = src.pengantar;
+      const name = r.satker || n.satker || p.satker;
+      if (name) $('inp-nama-satker').value = name;
+      const kode = r.kode || (name && SATKER_CODE_MAP[name.toLowerCase()]);
+      if (kode) $('inp-kode-satker').value = kode;
+      const pem = n.pemberi || p.pemberi;
+      if (pem) { $('inp-pemberi-hibah').value = pem; syncPemberiToTembusan(); }
+      const names = [['Ringkasan', r.satker], ['NPHD', n.satker], ['Surat pengantar', p.satker]].filter(x => x[1]);
+      const box = $('crosscheck');
+      if (names.length < 2) box.classList.add('hidden');
+      else {
+        const base = normS(names[0][1]);
+        const ok = names.every(x => { const a = normS(x[1]); return a.includes(base) || base.includes(a); });
+        box.className = 'p-2.5 rounded-lg text-xs border ' + (ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-300 text-amber-900');
+        box.innerHTML = ok ? `✓ Nama satker cocok antar dokumen (${names.map(x => x[0]).join(', ')}).`
+          : '⚠️ Nama satker berbeda antar dokumen — periksa: ' + names.map(x => `<b>${escapeHtml(x[0])}</b>: ${escapeHtml(x[1])}`).join(' · ');
+      }
+      updatePreview();
+    }
+    function parseRingkasanText(text) {
+      const t = text.replace(/[ \t]+/g, ' ');
+      const mk = t.match(/(?:kode\s*satker|kode\s*satuan\s*kerja|satker|satuan\s*kerja)[^0-9\n]{0,40}(\d{6})(?!\d)/i) || t.match(/(?:^|[^\d])(\d{6})(?!\d)/);
+      const kode = mk ? mk[1] : '';
+      const clean = v => (v || '').replace(/\(?\b\d{6}\b\)?/g, '').replace(/^[\s\-–:|)]+|[\s\-–:|(]+$/g, '').trim();
+      const cands = [...t.matchAll(/(?:nama\s*)?(?:satker|satuan\s*kerja)(?:\s*penerima(?:\s*hibah)?)?[ \t]*[:|][ \t]*([^\n\r]*)/gi)].map(m => clean(m[1]));
+      if (kode) { const m2 = t.match(new RegExp(kode + '[ \\t]*[-–:)]*[ \\t]*([A-Za-z][^\\n\\r]{4,90})')); if (m2) cands.push(clean(m2[1])); }
+      let name = cands.find(x => x.length > 3 && /[A-Za-z]{3}/.test(x)) || '';
+      if (name && name === name.toUpperCase()) name = toTitleCase(name);
+      src.ringkasan = { kode, satker: name };
+      reconcile();
+    }
     function resetToDefault() {
       state = JSON.parse(JSON.stringify(DEFAULT_STATE));
       document.getElementById('status-pengantar').textContent = 'Surat Permohonan Register';
       document.getElementById('status-nphd').textContent = 'Naskah Perjanjian Hibah';
       document.getElementById('raw-pengantar').value = '';
       document.getElementById('raw-nphd').value = '';
+      document.getElementById('raw-ringkasan').value = '';
+      document.getElementById('status-ringkasan').textContent = 'Sumber kode & nama satker';
+      src = { pengantar: {}, nphd: {}, ringkasan: {} };
+      document.getElementById('crosscheck').classList.add('hidden');
       populateForm();
     }
 
@@ -692,11 +849,7 @@
         || text.match(/untuk\s+Satker\s+([^\n\r]+)/i);
       if (satkerMatch) {
         const satkerClean = toTitleCase(satkerMatch[1].replace(/Kelas\s+[I|V|A|B]+/i, '').trim());
-        document.getElementById('inp-nama-satker').value = satkerClean;
-        const lookup = SATKER_CODE_MAP[satkerClean.toLowerCase()];
-        if (lookup) {
-          document.getElementById('inp-kode-satker').value = lookup;
-        }
+        setSatker('pengantar', satkerClean);
       }
 
       // 5. Bentuk Hibah
@@ -706,17 +859,10 @@
         document.getElementById('inp-bentuk-hibah').value = 'Uang';
       }
 
-      // 6. Instansi Pemberi Hibah
+      // 6. Instansi Pemberi Hibah (cadangan; sumber utama = NPHD)
       const pemberiMatch = text.match(/berasal\s+dari\s+([^\n\r.]+)/i);
-      if (pemberiMatch) {
-        let pemberi = pemberiMatch[1].trim();
-        pemberi = pemberi.replace(/Badan Kesatuan Bangsa dan Politik/i, 'Badan Kesbangpol')
-                         .replace(/Kabupaten/i, 'Kab.');
-        document.getElementById('inp-pemberi-hibah').value = pemberi;
-        syncPemberiToTembusan();
-      }
+      if (pemberiMatch) { src.pengantar.pemberi = pemberiMatch[1].trim(); reconcile(); }
     }
-
     // Parser Cerdas untuk NPHD.pdf
     function parseNphdText(text) {
       // 1. Cari semua baris NOMOR pada NPHD (biasanya ada 2: Nomor Pihak Pertama & Nomor Pihak Kedua)
@@ -733,23 +879,19 @@
         || text.match(/DENGAN\s+(PENGADILAN\s+[A-Z\s]+?)\s+NOMOR/i);
       if (pihak2Match) {
         const satkerClean = toTitleCase(pihak2Match[1].replace(/\s+/g, ' ').trim());
-        document.getElementById('inp-nama-satker').value = satkerClean;
-        const lookup = SATKER_CODE_MAP[satkerClean.toLowerCase()];
-        if (lookup) {
-          document.getElementById('inp-kode-satker').value = lookup;
-        }
+        setSatker('nphd', satkerClean);
       }
 
-      // 3. Instansi Pemberi Hibah (PIHAK PERTAMA)
-      const pihak1Match = text.match(/atas\s+nama\s+([A-Z\s]+?)\s+sebagai\s+Pemberi\s+Hibah/i);
-      if (pihak1Match) {
-        let pemberi = toTitleCase(pihak1Match[1].replace(/\s+/g, ' ').trim());
-        pemberi = pemberi.replace(/Badan Kesatuan Bangsa Dan Politik/i, 'Badan Kesbangpol')
-                         .replace(/Kabupaten/i, 'Kab.');
-        document.getElementById('inp-pemberi-hibah').value = pemberi;
-        syncPemberiToTembusan();
+      // 3. Pemberi Hibah (PIHAK PERTAMA): instansi ("atas nama ...") atau individu (kolom Nama)
+      const flat = text.replace(/\s+/g, ' ');
+      const m1 = flat.match(/atas\s+nama\s+(.{3,160}?)\s*,?\s*(?:sebagai|selaku)\s+Pemberi\s+Hibah/i);
+      const m2 = flat.match(/I\.\s*Nama\s*[:|]\s*(.+?)\s+Jabatan\s*[:|]/i);
+      const rawPemberi = m1 ? m1[1] : (m2 ? m2[1] : '');
+      if (rawPemberi) {
+        const nm = rawPemberi.replace(/[,.\s]+$/, '').trim();
+        src.nphd.pemberi = nm === nm.toUpperCase() ? toTitleCase(nm) : nm;
       }
-
+      reconcile();
       // 4. Bentuk Hibah dari Pasal 2
       if (/dalam\s+bentuk\s+Barang/i.test(text)) {
         document.getElementById('inp-bentuk-hibah').value = 'Barang';
@@ -781,6 +923,8 @@
           parsePengantarText(extractedText);
         } else if (type === 'nphd') {
           parseNphdText(extractedText);
+        } else if (type === 'ringkasan') {
+          parseRingkasanText(extractedText);
         }
 
         updatePreview();
@@ -796,7 +940,13 @@
 
     // Export PDF sesuai ukuran A4 & nama file standar
     function downloadPDF() {
-      const element = document.getElementById('letter-paper');
+      const element = document.createElement('div');
+      ['letter-paper', 'nota-paper'].forEach(id => {
+        const c = document.getElementById(id).cloneNode(true);
+        c.classList.remove('shadow-xl');
+        c.style.margin = '0';
+        element.appendChild(c);
+      });
       const btn = document.getElementById('btn-download');
       const originalHtml = btn.innerHTML;
 
@@ -822,7 +972,7 @@
           format: 'a4',
           orientation: 'portrait'
         },
-        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+        pagebreak: { mode: ['css', 'legacy'], before: '#nota-paper' }
       };
 
       html2pdf().set(opt).from(element).save().then(() => {
@@ -837,7 +987,7 @@
     }
 
     function toTitleCase(str) {
-      return str.toLowerCase().replace(/\b\w/g, char => char.toUpperCase());
+      return str.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()).replace(/ (Dan|Di|Pada|Untuk|Yang|Dari) /g, m => m.toLowerCase());
     }
 
     function escapeHtml(text) {
