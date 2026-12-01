@@ -209,6 +209,10 @@
             </label>
           </div>
 
+          <div class="mt-3">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Kode akses (untuk membaca nomor tulisan tangan dengan AI)</label>
+            <input id="inp-kode-akses" type="password" autocomplete="off" placeholder="Kosongkan jika tidak diset di Vercel" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" />
+          </div>
           <!-- Progress / Status Banner -->
           <div id="extraction-banner" class="hidden mt-3 p-3 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-800 flex items-center gap-2.5">
             <svg class="w-4 h-4 animate-spin text-blue-600 shrink-0" fill="none" viewBox="0 0 24 24">
@@ -273,7 +277,6 @@
                 class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
                 <option value="Barang">Barang</option>
                 <option value="Uang">Uang</option>
-                <option value="Jasa">Jasa</option>
               </select>
             </div>
             <div>
@@ -309,6 +312,8 @@
               <label class="block text-xs font-semibold text-slate-700 mb-1">Nomor Perjanjian Hibah (NPHD)</label>
               <input type="text" id="inp-nomor-nphd" oninput="updatePreview()"
                 class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+              <div id="nphd-note" class="hidden mt-1 text-[11px]"></div>
+              <img id="nphd-crop" alt="Cuplikan NPHD halaman 1" class="hidden mt-2 w-full rounded border border-slate-300" />
             </div>
           </div>
 
@@ -583,7 +588,13 @@
       ]
     };
 
-    let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    function blankState() {
+      const b = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      Object.assign(b, { namaSatker: '', kodeSatker: '', pemberiHibah: '', pengirimPengantar: '', nomorPengantar: '', tanggalPengantar: '', nomorNphd: '' });
+      b.tembusan[4] = '';
+      return b;
+    }
+    let state = blankState();
 
     // Inisialisasi Form
     function populateForm() {
@@ -644,7 +655,8 @@
 
     function syncPemberiToTembusan() {
       let p = document.getElementById('inp-pemberi-hibah').value.trim();
-      if (!p || state.tembusan.length < 5) return;
+      if (state.tembusan.length < 5) return;
+      if (!p) { state.tembusan[4] = ''; renderTembusanEditor(); return; }
       p = p.replace(/Badan Kesatuan Bangsa dan Politik/i, 'Badan Kesbangpol').replace(/Kabupaten/i, 'Kab.');
       const org = /^(badan|dinas|kantor|biro|inspektorat|sekretariat|satuan|balai|bagian)\b/i.test(p);
       state.tembusan[4] = (org && !/^kepala /i.test(p)) ? 'Kepala ' + p : p;
@@ -727,11 +739,11 @@
     function reconcile() {
       const r = src.ringkasan, n = src.nphd, p = src.pengantar;
       const name = r.satker || n.satker || p.satker;
-      if (name) $('inp-nama-satker').value = name;
+      $('inp-nama-satker').value = name || '';
       const kode = r.kode || (name && SATKER_CODE_MAP[name.toLowerCase()]);
-      if (kode) $('inp-kode-satker').value = kode;
+      $('inp-kode-satker').value = kode || '';
       const pem = n.pemberi || p.pemberi;
-      if (pem) { $('inp-pemberi-hibah').value = pem; syncPemberiToTembusan(); }
+      $('inp-pemberi-hibah').value = pem || ''; syncPemberiToTembusan();
       const names = [['Ringkasan', r.satker], ['NPHD', n.satker], ['Surat pengantar', p.satker]].filter(x => x[1]);
       const box = $('crosscheck');
       if (names.length < 2) box.classList.add('hidden');
@@ -756,12 +768,60 @@
       src.ringkasan = { kode, satker: name };
       reconcile();
     }
+
+    // ---- Pembacaan nomor perjanjian tulisan tangan dengan AI (Groq, via /api/read-nomor)
+    try { document.getElementById('inp-kode-akses').value = localStorage.getItem('kodeAkses') || ''; } catch (e) {}
+    document.getElementById('inp-kode-akses').oninput = e => { try { localStorage.setItem('kodeAkses', e.target.value); } catch (err) {} };
+    async function cropTopPage1(file) {
+      const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+      const page = await pdf.getPage(1);
+      const vp = page.getViewport({ scale: 1400 / page.getViewport({ scale: 1 }).width });
+      const cv = document.createElement('canvas');
+      cv.width = vp.width; cv.height = vp.height;
+      await page.render({ canvasContext: cv.getContext('2d'), viewport: vp }).promise;
+      const h = Math.round(cv.height * 0.42), out = document.createElement('canvas'), c = out.getContext('2d');
+      out.width = cv.width; out.height = h;
+      c.fillStyle = '#fff'; c.fillRect(0, 0, out.width, h);
+      c.drawImage(cv, 0, 0, cv.width, h, 0, 0, cv.width, h);
+      return out.toDataURL('image/jpeg', 0.85);
+    }
+    async function bacaNomorAI(file, onStatus) {
+      const note = document.getElementById('nphd-note'), crop = document.getElementById('nphd-crop');
+      note.className = 'mt-1 text-[11px] text-slate-500';
+      note.textContent = 'Membaca nomor tulisan tangan dengan AI…';
+      onStatus('Membaca nomor perjanjian (tulisan tangan) dengan AI…');
+      let img;
+      try {
+        img = await cropTopPage1(file);
+        crop.src = img; crop.classList.remove('hidden');
+      } catch (e) { note.className = 'mt-1 text-[11px] text-amber-700'; note.textContent = 'Gagal membuat cuplikan NPHD: ' + e.message; return false; }
+      try {
+        const r = await fetch('/api/read-nomor', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-access-code': document.getElementById('inp-kode-akses').value },
+          body: JSON.stringify({ image: img })
+        });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status);
+        if (!j.nomor) throw new Error('AI tidak menemukan nomor');
+        document.getElementById('inp-nomor-nphd').value = j.nomor;
+        note.className = 'mt-1 text-[11px] text-emerald-700';
+        note.textContent = (j.yakin === false ? '⚠️ AI kurang yakin. ' : '') + 'Dibaca AI dari tulisan tangan — cocokkan dengan cuplikan NPHD di bawah dan koreksi bila perlu.';
+        return true;
+      } catch (e) {
+        note.className = 'mt-1 text-[11px] text-amber-700';
+        note.textContent = `Nomor belum terbaca otomatis (${e.message}). Lihat cuplikan NPHD di bawah dan isi manual.`;
+        return false;
+      }
+    }
     function resetToDefault() {
       state = JSON.parse(JSON.stringify(DEFAULT_STATE));
       document.getElementById('status-pengantar').textContent = 'Surat Permohonan Register';
       document.getElementById('status-nphd').textContent = 'Naskah Perjanjian Hibah';
       document.getElementById('raw-pengantar').value = '';
       document.getElementById('raw-nphd').value = '';
+      document.getElementById('nphd-note').className = 'hidden';
+      document.getElementById('nphd-crop').className = 'hidden';
       document.getElementById('raw-ringkasan').value = '';
       document.getElementById('status-ringkasan').textContent = 'Sumber kode & nama satker';
       src = { pengantar: {}, nphd: {}, ringkasan: {} };
@@ -770,6 +830,10 @@
     }
 
     // Ekstraksi PDF (Text Layer + Fallback OCR Tesseract.js)
+    async function recognizeSafe(canvas, opts) {
+      try { return await Tesseract.recognize(canvas, 'ind', opts); }
+      catch (e) { return await Tesseract.recognize(canvas, 'eng', opts); }
+    }
     async function extractTextFromPDF(file, onProgress) {
       const arrayBuffer = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
@@ -803,7 +867,7 @@
           canvas.height = viewport.height;
 
           await page.render({ canvasContext: context, viewport }).promise;
-          const ocrResult = await Tesseract.recognize(canvas, 'ind', {
+          const ocrResult = await recognizeSafe(canvas, {
             logger: m => {
               if (m.status === 'recognizing text') {
                 onProgress(`OCR Halaman ${pageNum}/${pdf.numPages}: ${Math.round(m.progress * 100)}%`);
@@ -836,22 +900,26 @@
         document.getElementById('inp-tanggal-pengantar').value = tglMatch[1].trim();
       }
 
-      // 3. Pejabat Pengirim (misal: Sekretaris Pengadilan Tinggi Riau)
-      const pejabatMatch = text.match(/(?:Ditandatangani Secara Elektronik Oleh\s*:\s*|PENGADILAN TINGGI [A-Z]+\s+)(Sekretaris\s+Pengadilan\s+Tinggi\s+[A-Za-z]+|Ketua\s+Pengadilan\s+[A-Za-z\s]+)/i);
-      if (pejabatMatch) {
-        document.getElementById('inp-pengirim-pengantar').value = toTitleCase(pejabatMatch[1].trim());
-      } else if (/Sekretaris\s+Pengadilan\s+Tinggi\s+Riau/i.test(text)) {
-        document.getElementById('inp-pengirim-pengantar').value = 'Sekretaris Pengadilan Tinggi Riau';
+      // 3. Pejabat pengirim surat (generik: sekretaris, komandan, kepala, bupati, dst.)
+      const jab = 'Sekretaris|Ketua|Kepala|Komandan|Direktur|Rektor|Dekan|Bupati|Wali\\s?kota|Camat|Lurah|Panitera|Danrem|Dandim|Pimpinan|Manajer|Kapolres|Kapolda|Kajari|Kajati';
+      const oleh = text.match(/Elektronik\s+Oleh\s*:\s*([^\n\r]+)/i);
+      let pj = oleh ? oleh[1].trim() : '';
+      if (!pj) {
+        const lines = text.split(/\n/).map(l => l.trim()).filter(Boolean);
+        const reJab = new RegExp('^(?:a\\.?\\s?n\\.?\\s*)?(?:' + jab + ')\\b.{2,90}$', 'i');
+        for (let i = lines.length - 1; i >= Math.floor(lines.length * 0.4); i--) {
+          if (reJab.test(lines[i]) && !/Kanwil|Kantor Wilayah|Perbendaharaan|DJPb/i.test(lines[i])) { pj = lines[i].replace(/^a\.?\s?n\.?\s*/i, ''); break; }
+        }
       }
-
-      // 4. Satker Penerima Hibah dari Perihal / Isi
-      const satkerMatch = text.match(/pada\s+(Pengadilan\s+Negeri\s+[A-Za-z]+(?:\s+[A-Za-z]+)?)(?:\s+Kelas|\s+yang|\n|$)/i)
-        || text.match(/untuk\s+Satker\s+([^\n\r]+)/i);
+      if (!pj) { const pt = text.match(/PENGADILAN\s+TINGGI\s+([A-Z]+)/); if (pt) pj = 'Sekretaris Pengadilan Tinggi ' + toTitleCase(pt[1]); }
+      if (pj) document.getElementById('inp-pengirim-pengantar').value = pj === pj.toUpperCase() ? toTitleCase(pj) : pj;
+      // 4. Satker penerima hibah (generik)
+      const orgKata = 'Pengadilan|Korem|Kodim|Kodam|Polres|Polda|Polsek|Kejaksaan|Kantor|Dinas|Badan|Balai|Universitas|Politeknik|Sekolah|Rumah Sakit|RSUD|Lanud|Lanal|Yonif|Lapas|Rutan|Puskesmas';
+      const satkerMatch = text.replace(/\s+/g, ' ').match(new RegExp('(?:pada|untuk\\s+Satker|Satker)\\s+((?:' + orgKata + ')[^,.;]*?)(?=\\s+(?:Kelas|yang|dari|Tahun)\\b|[,.;]|$)', 'i'));
       if (satkerMatch) {
-        const satkerClean = toTitleCase(satkerMatch[1].replace(/Kelas\s+[I|V|A|B]+/i, '').trim());
-        setSatker('pengantar', satkerClean);
+        const nm = satkerMatch[1].replace(/Kelas\s+[IVAB]+/i, '').trim();
+        setSatker('pengantar', nm === nm.toUpperCase() ? toTitleCase(nm) : nm);
       }
-
       // 5. Bentuk Hibah
       if (/Hibah\s+barang|bentuk\s+Barang/i.test(text)) {
         document.getElementById('inp-bentuk-hibah').value = 'Barang';
@@ -859,29 +927,23 @@
         document.getElementById('inp-bentuk-hibah').value = 'Uang';
       }
 
-      // 6. Instansi Pemberi Hibah (cadangan; sumber utama = NPHD)
-      const pemberiMatch = text.match(/berasal\s+dari\s+([^\n\r.]+)/i);
-      if (pemberiMatch) { src.pengantar.pemberi = pemberiMatch[1].trim(); reconcile(); }
+      // 6. Pemberi hibah (cadangan; sumber utama = NPHD)
+      const pm = text.replace(/\s+/g, ' ').match(/(?:berasal\s+dari|diterima\s+(?:satker\s+)?dari)\s+(.{3,120}?)(?=\s*(?:\.\s|,|;|$))/i);
+      if (pm) { src.pengantar.pemberi = pm[1].trim(); reconcile(); }
     }
     // Parser Cerdas untuk NPHD.pdf
     function parseNphdText(text) {
       // 1. Cari semua baris NOMOR pada NPHD (biasanya ada 2: Nomor Pihak Pertama & Nomor Pihak Kedua)
-      const nomorMatches = [...text.matchAll(/NOMOR\s*[:|]\s*([^\n\r]+)/gi)];
-      if (nomorMatches.length > 0) {
-        let nomorPihak1 = nomorMatches[0][1].replace(/^[:|\s]+/, '').trim();
-        // Koreksi karakter OCR umum pada nomor NPHD (misal 900.1.S/ -> 900.1.5/)
-        nomorPihak1 = nomorPihak1.replace(/^(\d+\.\d+\.)S\//i, '$15/');
-        document.getElementById('inp-nomor-nphd').value = nomorPihak1;
+      const nomorAll = [...text.matchAll(/NOMOR\s*[:|]\s*(\S+)/gi)].map(m => m[1].replace(/^[:|]+/, '').replace(/\/1X\//g, '/IX/').replace(/^(\d+\.\d+\.)S\//i, '$15/'));
+      const nomorPemberi = nomorAll.filter(n => !/KPN|\/PN[.\/]|\/PA[.\/]/i.test(n));
+      document.getElementById('inp-nomor-nphd').value = nomorPemberi[0] || '';
+      // 2. Satker penerima hibah (PIHAK KEDUA), generik
+      const flat2 = text.replace(/\s+/g, ' ');
+      const pk = flat2.match(/atas\s+nama\s+(.{3,160}?)\s*,?\s*(?:sebagai|selaku)\s+Penerima\s+Hibah/i) || flat2.match(/DENGAN\s+(.{3,120}?)\s+NOMOR/);
+      if (pk) {
+        const nm = pk[1].replace(/[,.\s]+$/, '').trim();
+        setSatker('nphd', nm === nm.toUpperCase() ? toTitleCase(nm) : nm);
       }
-
-      // 2. Satker Penerima Hibah (PIHAK KEDUA)
-      const pihak2Match = text.match(/atas\s+nama\s+(PENGADILAN\s+[A-Z\s]+?)\s+sebagai\s+Penerima\s+Hibah/i)
-        || text.match(/DENGAN\s+(PENGADILAN\s+[A-Z\s]+?)\s+NOMOR/i);
-      if (pihak2Match) {
-        const satkerClean = toTitleCase(pihak2Match[1].replace(/\s+/g, ' ').trim());
-        setSatker('nphd', satkerClean);
-      }
-
       // 3. Pemberi Hibah (PIHAK PERTAMA): instansi ("atas nama ...") atau individu (kolom Nama)
       const flat = text.replace(/\s+/g, ' ');
       const m1 = flat.match(/atas\s+nama\s+(.{3,160}?)\s*,?\s*(?:sebagai|selaku)\s+Pemberi\s+Hibah/i);
@@ -918,20 +980,30 @@
         });
 
         document.getElementById(`raw-${type}`).value = extractedText;
+        src[type] = {};
+        ({ pengantar: ['inp-nomor-pengantar', 'inp-tanggal-pengantar', 'inp-pengirim-pengantar'], nphd: ['inp-nomor-nphd'], ringkasan: [] })[type]
+          .forEach(id => { document.getElementById(id).value = ''; });
 
         if (type === 'pengantar') {
           parsePengantarText(extractedText);
         } else if (type === 'nphd') {
           parseNphdText(extractedText);
+          await bacaNomorAI(file, t => { msg.textContent = `[${file.name}] ${t}`; });
         } else if (type === 'ringkasan') {
           parseRingkasanText(extractedText);
         }
 
         updatePreview();
-        msg.textContent = `Berhasil mengekstrak data dari ${file.name}! Silakan periksa hasil pada formulir.`;
-        setTimeout(() => {
-          banner.classList.add('hidden');
-        }, 4000);
+        const need = {
+          pengantar: { 'inp-nomor-pengantar': 'nomor surat pengantar', 'inp-tanggal-pengantar': 'tanggal surat pengantar', 'inp-pengirim-pengantar': 'pengirim pengantar' },
+          nphd: { 'inp-nomor-nphd': 'nomor perjanjian hibah', 'inp-nama-satker': 'nama satker', 'inp-pemberi-hibah': 'pemberi hibah' },
+          ringkasan: { 'inp-kode-satker': 'kode satker', 'inp-nama-satker': 'nama satker' }
+        }[type];
+        const miss = Object.keys(need).filter(id => !document.getElementById(id).value.trim()).map(id => need[id]);
+        msg.textContent = miss.length
+          ? `${file.name}: sebagian belum terbaca, mohon isi manual → ${miss.join(', ')}.`
+          : `Berhasil mengekstrak data dari ${file.name}. Formulir terisi otomatis, silakan periksa.`;
+        if (!miss.length) setTimeout(() => { banner.classList.add('hidden'); }, 4000);
       } catch (err) {
         console.error(err);
         msg.textContent = `Gagal membaca ${file.name}: ${err.message}`;
