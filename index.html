@@ -25,6 +25,9 @@
   <!-- html2pdf.js untuk export PDF A4 presisi -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
+  <!-- Mesin analisis kesesuaian NPHD & BAST -->
+  <script src="/analisis.js"></script>
+
   <style>
     body {
       font-family: 'Inter', sans-serif;
@@ -178,7 +181,7 @@
             <span class="text-[11px] text-slate-500 bg-slate-100 px-2 py-0.5 rounded">Auto-Extract + OCR</span>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <!-- Upload pengantar.pdf -->
             <label for="file-pengantar" class="group relative flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl bg-slate-50 hover:bg-blue-50/40 transition cursor-pointer text-center">
               <svg class="w-7 h-7 text-blue-600 mb-1.5 group-hover:scale-105 transition" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -197,6 +200,15 @@
               <span class="text-xs font-semibold text-slate-800">Upload NPHD.pdf</span>
               <span id="status-nphd" class="text-[11px] text-slate-500 mt-1 line-clamp-1">Naskah Perjanjian Hibah</span>
               <input id="file-nphd" type="file" accept="application/pdf" class="hidden" onchange="handleFileUpload(event, 'nphd')" />
+            </label>
+            <!-- Upload BAST -->
+            <label for="file-bast" class="group relative flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 hover:border-violet-500 rounded-xl bg-slate-50 hover:bg-violet-50/50 cursor-pointer transition text-center">
+              <svg class="w-7 h-7 text-violet-600 mb-1.5 group-hover:scale-105 transition" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span class="text-xs font-semibold text-slate-800">Upload BAST</span>
+              <span id="status-bast" class="text-[11px] text-slate-500 mt-1 line-clamp-1">Wajib untuk hibah barang</span>
+              <input id="file-bast" type="file" accept="application/pdf" class="hidden" onchange="handleFileUpload(event, 'bast')" />
             </label>
             <!-- Upload ringkasan hibah -->
             <label for="file-ringkasan" class="group relative flex flex-col items-center justify-center p-4 border-2 border-dashed border-slate-300 hover:border-amber-500 rounded-xl bg-slate-50 hover:bg-amber-50/50 cursor-pointer transition text-center">
@@ -223,10 +235,40 @@
           </div>
         </section>
 
-        <!-- Card 2: Data Surat Penetapan -->
-        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+        <!-- Card 2: Analisis Kesesuaian -->
+        <section id="kartu-analisis" class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4 scroll-mt-20">
           <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
             <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">2</span>
+            Analisis Kesesuaian Dokumen
+          </h2>
+          <div id="an-ringkas" role="status" class="p-3 rounded-lg text-xs border bg-slate-50 border-slate-200 text-slate-600">Unggah NPHD dan BAST untuk memulai analisis.</div>
+          <div id="an-isi" class="hidden space-y-4">
+            <div id="an-pihak" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div id="kor-nphd" class="hidden">
+                <span class="block text-xs font-semibold text-slate-700 mb-1">Hari dan tanggal NPHD</span>
+                <div class="flex gap-2">
+                  <select id="kor-nphd-hari" aria-label="Hari pada NPHD" onchange="koreksiTanggal('nphd')" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 outline-none"></select>
+                  <input id="kor-nphd-tgl" type="date" aria-label="Tanggal pada NPHD" onchange="koreksiTanggal('nphd')" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 outline-none flex-1 min-w-0" />
+                </div>
+              </div>
+              <div id="kor-bast" class="hidden">
+                <span class="block text-xs font-semibold text-slate-700 mb-1">Hari dan tanggal BAST</span>
+                <div class="flex gap-2">
+                  <select id="kor-bast-hari" aria-label="Hari pada BAST" onchange="koreksiTanggal('bast')" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 outline-none"></select>
+                  <input id="kor-bast-tgl" type="date" aria-label="Tanggal pada BAST" onchange="koreksiTanggal('bast')" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white focus:ring-2 focus:ring-blue-500 outline-none flex-1 min-w-0" />
+                </div>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-500">Isi sesuai yang tertulis di dokumen jika hasil bacanya keliru. Analisis langsung diperbarui.</p>
+            <div id="an-grup" class="space-y-4"></div>
+          </div>
+        </section>
+
+        <!-- Card 3: Data Surat Penetapan -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-4">
+          <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+            <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">3</span>
             Detail Surat Penetapan (Otomatis & Dapat Diedit)
           </h2>
 
@@ -349,16 +391,18 @@
               <div>
                 <span class="text-[10px] font-bold uppercase text-slate-400">Teks Ringkasan Hibah:</span>
                 <textarea id="raw-ringkasan" rows="3" readonly class="w-full mt-0.5 mb-2 p-2 text-[11px] font-mono bg-slate-50 border border-slate-200 rounded text-slate-600"></textarea>
+                <span class="text-[10px] font-bold uppercase text-slate-400">Teks BAST:</span>
+                <textarea id="raw-bast" rows="3" readonly class="w-full mt-0.5 mb-2 p-2 text-[11px] font-mono bg-slate-50 border border-slate-200 rounded text-slate-600"></textarea>
                 <span class="text-[10px] font-bold uppercase text-slate-400">Teks NPHD.pdf:</span>
                 <textarea id="raw-nphd" rows="3" readonly class="w-full mt-0.5 p-2 text-[11px] font-mono bg-slate-50 border border-slate-200 rounded text-slate-600"></textarea>
               </div>
             </div>
           </details>
         </section>
-              <!-- Card 3: Nota Dinas (Halaman 2) -->
+              <!-- Card 4: Nota Dinas (Halaman 2) -->
         <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 space-y-3">
           <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-            <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">3</span>
+            <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center">4</span>
             Nota Dinas Pengantar (Halaman 2)
           </h2>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -404,6 +448,7 @@
           </span>
         </div>
 
+        <div id="an-strip" class="hidden mb-2.5"></div>
         <div class="preview-scroll-container shadow-inner border border-slate-300">
           <!-- KERTAS A4 SURAT PENETAPAN -->
           <div id="letter-paper" class="shadow-xl">
@@ -488,7 +533,7 @@
               <!-- TEMBUSAN -->
               <div style="margin-top: 10px; line-height: 1.3;">
                 <div>Tembusan:</div>
-                <ol id="prev-tembusan-list" style="margin: 2px 0 0 0; padding-left: 18px;">
+                <ol id="prev-tembusan-list" style="margin: 2px 0 0 0; padding-left: 18px; list-style: decimal;">
                   <li>Direktur Jenderal Anggaran</li>
                   <li>Direktur Sistem Informasi dan Teknologi Perbendaharaan</li>
                   <li>Kepala Kantor Pelayanan Perbendaharaan Negara Tipe A1 Pekanbaru</li>
@@ -717,7 +762,7 @@
 
 
     const $ = id => document.getElementById(id);
-    let src = { pengantar: {}, nphd: {}, ringkasan: {} };
+    let src = { pengantar: {}, nphd: {}, bast: {}, ringkasan: {} };
     function updatePreview() {
       updatePreviewLetter();
       const nd = {'inp-nomor-nd':'nomorND','inp-tanggal-nd':'tanggalND','inp-yth-nd':'ythND','inp-dari-nd':'dariND','inp-jumlah-hibah':'jumlahHibah','inp-ttd-nd':'ttdND'};
@@ -733,6 +778,7 @@
       $('nd-li2').textContent = 'Atas hibah yang diterima dimaksud, berdasarkan Peraturan Menteri Keuangan Nomor 99/PMK.05/2017 tentang Administrasi Pengelolaan Hibah, menurut hemat kami telah memenuhi syarat untuk diterbitkan nomor register.';
       $('nd-p2').textContent = `Berkenaan dengan hal tersebut, terlampir kami sampaikan konsep/net surat kepada KPA Satker ${state.namaSatker} untuk mohon penetapan.`;
       $('nd-ttd').textContent = state.ttdND;
+      jalankanAnalisis();
     }
     function setSatker(source, name) { src[source].satker = name; reconcile(); }
     const normS = x => (x || '').toLowerCase().replace(/kelas\s+\w+/g, '').replace(/[^a-z0-9]/g, '');
@@ -814,17 +860,70 @@
         return false;
       }
     }
+    // ---- Analisis kesesuaian NPHD & BAST (aturan di analisis.js)
+    let koreksi = {};
+    const GAYA = {
+      ok: ['✓', 'text-emerald-700 bg-emerald-50 border-emerald-200', 'Sesuai'],
+      fail: ['✕', 'text-red-800 bg-red-50 border-red-300', 'Tidak sesuai'],
+      warn: ['!', 'text-amber-900 bg-amber-50 border-amber-300', 'Perlu dicek'],
+      na: ['–', 'text-slate-500 bg-slate-50 border-slate-200', 'Tidak berlaku']
+    };
+    ['nphd', 'bast'].forEach(k => {
+      $(`kor-${k}-hari`).innerHTML = '<option value="">Hari</option>' + [1, 2, 3, 4, 5, 6, 0].map(i => `<option>${Analisis.HARI[i]}</option>`).join('');
+    });
+    function koreksiTanggal(k) {
+      koreksi[k] = { hari: $(`kor-${k}-hari`).value, iso: $(`kor-${k}-tgl`).value };
+      jalankanAnalisis();
+    }
+    function jalankanAnalisis() {
+      const nphd = $('raw-nphd').value, bast = $('raw-bast').value, e = escapeHtml, strip = $('an-strip'), ringkas = $('an-ringkas');
+      if (!nphd && !bast) {
+        $('an-isi').classList.add('hidden'); strip.classList.add('hidden');
+        ringkas.className = 'p-3 rounded-lg text-xs border bg-slate-50 border-slate-200 text-slate-600';
+        ringkas.textContent = 'Unggah NPHD dan BAST untuk memulai analisis.';
+        return;
+      }
+      const r = Analisis.analisis({ nphd, bast, bentuk: $('inp-bentuk-hibah').value, koreksi,
+        form: { pemberi: $('inp-pemberi-hibah').value, satker: $('inp-nama-satker').value } });
+      const st = r.fail ? 'fail' : r.warn ? 'warn' : 'ok';
+      const semua = r.grup.flatMap(g => g.item.map(x => Object.assign({ grup: g.judul }, x)));
+      const kalimat = [r.fail && `${r.fail} tidak sesuai`, r.warn && `${r.warn} perlu dicek`].filter(Boolean).join(', ') || 'Semua butir yang diperiksa sesuai';
+      const pendek = x => `<li><b>${e(x.label)}</b>${/Muatan/.test(x.grup) && x.label !== 'BAST' ? ` (${/NPHD$/.test(x.grup) ? 'NPHD' : 'BAST'})` : ''}: ${e(x.pesan)}</li>`;
+      ringkas.className = 'p-3 rounded-lg text-xs border ' + GAYA[st][1];
+      ringkas.innerHTML = `<div class="font-bold text-sm">${kalimat}</div>` + (r.fail || r.warn
+        ? `<ul class="list-disc pl-4 mt-1.5 space-y-1">${semua.filter(x => x.status === 'fail').concat(semua.filter(x => x.status === 'warn')).map(pendek).join('')}</ul>` : '');
+      strip.className = st === 'ok' ? 'hidden' : 'mb-2.5 p-2.5 rounded-lg text-xs border flex flex-wrap items-center justify-between gap-2 ' + GAYA[st][1];
+      strip.innerHTML = `<span><b>Analisis dokumen: ${kalimat}.</b> Periksa sebelum surat diunduh.</span><a href="#kartu-analisis" class="underline font-semibold">Lihat temuan</a>`;
+
+      const D = r.data;
+      $('an-pihak').innerHTML = [['NPHD', D.nphd], ['BAST', D.bast]].filter(x => x[1]).map(([nm, d]) => {
+        const baris = (l, p) => `<div class="mt-1.5"><span class="block text-[11px] text-slate-500">${l}</span><b>${p ? e(p.pihak) : 'Tidak terbaca'}</b>${p && p.nama && p.nama !== p.pihak ? `<span class="block text-[11px] text-slate-500">Diwakili ${e(p.nama)}</span>` : ''}</div>`;
+        return `<div class="p-3 rounded-lg border border-slate-200 text-xs"><div class="font-bold text-slate-700">Para pihak di ${nm}</div>${baris('Pihak Pertama', d.pihak.pertama)}${baris('Pihak Kedua', d.pihak.kedua)}</div>`;
+      }).join('');
+      ['nphd', 'bast'].forEach(k => {
+        $(`kor-${k}`).classList.toggle('hidden', !D[k]);
+        if (D[k]) { $(`kor-${k}-hari`).value = D[k].tgl.hari || ''; $(`kor-${k}-tgl`).value = D[k].tgl.iso || ''; }
+      });
+      $('an-grup').innerHTML = r.grup.map(g => `<div><h3 class="text-xs font-bold text-slate-700 mb-1.5">${e(g.judul)}</h3><ul class="space-y-1.5">${g.item.map(x => {
+        const s = GAYA[x.status];
+        return `<li class="flex gap-2 p-2 rounded-lg border text-xs ${s[1]}"><span class="font-bold w-3 text-center shrink-0" aria-hidden="true">${s[0]}</span><div class="min-w-0"><div><b>${x.kode ? x.kode + '. ' : ''}${e(x.label)}</b> <span class="text-[11px]">(${s[2]})</span></div><div>${e(x.pesan)}</div>${x.bukti ? `<div class="text-[11px] opacity-80 mt-0.5 break-words">Teks terbaca: “${e(x.bukti)}”</div>` : ''}</div></li>`;
+      }).join('')}</ul></div>`).join('');
+      $('an-isi').classList.remove('hidden');
+    }
     function resetToDefault() {
       state = JSON.parse(JSON.stringify(DEFAULT_STATE));
       document.getElementById('status-pengantar').textContent = 'Surat Permohonan Register';
       document.getElementById('status-nphd').textContent = 'Naskah Perjanjian Hibah';
       document.getElementById('raw-pengantar').value = '';
       document.getElementById('raw-nphd').value = '';
+      document.getElementById('raw-bast').value = '';
+      document.getElementById('status-bast').textContent = 'Wajib untuk hibah barang';
+      koreksi = {};
       document.getElementById('nphd-note').className = 'hidden';
       document.getElementById('nphd-crop').className = 'hidden';
       document.getElementById('raw-ringkasan').value = '';
       document.getElementById('status-ringkasan').textContent = 'Sumber kode & nama satker';
-      src = { pengantar: {}, nphd: {}, ringkasan: {} };
+      src = { pengantar: {}, nphd: {}, bast: {}, ringkasan: {} };
       document.getElementById('crosscheck').classList.add('hidden');
       populateForm();
     }
@@ -937,27 +1036,15 @@
       const nomorAll = [...text.matchAll(/NOMOR\s*[:|]\s*(\S+)/gi)].map(m => m[1].replace(/^[:|]+/, '').replace(/\/1X\//g, '/IX/').replace(/^(\d+\.\d+\.)S\//i, '$15/'));
       const nomorPemberi = nomorAll.filter(n => !/KPN|\/PN[.\/]|\/PA[.\/]/i.test(n));
       document.getElementById('inp-nomor-nphd').value = nomorPemberi[0] || '';
-      // 2. Satker penerima hibah (PIHAK KEDUA), generik
-      const flat2 = text.replace(/\s+/g, ' ');
-      const pk = flat2.match(/atas\s+nama\s+(.{3,160}?)\s*,?\s*(?:sebagai|selaku)\s+Penerima\s+Hibah/i) || flat2.match(/DENGAN\s+(.{3,120}?)\s+NOMOR/);
-      if (pk) {
-        const nm = pk[1].replace(/[,.\s]+$/, '').trim();
-        setSatker('nphd', nm === nm.toUpperCase() ? toTitleCase(nm) : nm);
-      }
-      // 3. Pemberi Hibah (PIHAK PERTAMA): instansi ("atas nama ...") atau individu (kolom Nama)
-      const flat = text.replace(/\s+/g, ' ');
-      const m1 = flat.match(/atas\s+nama\s+(.{3,160}?)\s*,?\s*(?:sebagai|selaku)\s+Pemberi\s+Hibah/i);
-      const m2 = flat.match(/I\.\s*Nama\s*[:|]\s*(.+?)\s+Jabatan\s*[:|]/i);
-      const rawPemberi = m1 ? m1[1] : (m2 ? m2[1] : '');
-      if (rawPemberi) {
-        const nm = rawPemberi.replace(/[,.\s]+$/, '').trim();
-        src.nphd.pemberi = nm === nm.toUpperCase() ? toTitleCase(nm) : nm;
-      }
+      // 2. Para pihak: lembaga setelah "untuk dan atas nama", bukan nama orang yang menandatangani
+      const pihak = Analisis.cariPihak(Analisis.pisahBast(text)[0]);
+      src.nphd.satker = pihak.penerima ? pihak.penerima.pihak : '';
+      src.nphd.pemberi = pihak.pemberi ? pihak.pemberi.pihak : '';
       reconcile();
       // 4. Bentuk Hibah dari Pasal 2
-      if (/dalam\s+bentuk\s+Barang/i.test(text)) {
+      if (/(?:dalam\s+bentuk|berupa)\s+Barang/i.test(text)) {
         document.getElementById('inp-bentuk-hibah').value = 'Barang';
-      } else if (/dalam\s+bentuk\s+Uang/i.test(text)) {
+      } else if (/(?:dalam\s+bentuk|berupa)\s+Uang/i.test(text)) {
         document.getElementById('inp-bentuk-hibah').value = 'Uang';
       }
     }
@@ -981,7 +1068,8 @@
 
         document.getElementById(`raw-${type}`).value = extractedText;
         src[type] = {};
-        ({ pengantar: ['inp-nomor-pengantar', 'inp-tanggal-pengantar', 'inp-pengirim-pengantar'], nphd: ['inp-nomor-nphd'], ringkasan: [] })[type]
+        delete koreksi[type];
+        ({ pengantar: ['inp-nomor-pengantar', 'inp-tanggal-pengantar', 'inp-pengirim-pengantar'], nphd: ['inp-nomor-nphd'], bast: [], ringkasan: [] })[type]
           .forEach(id => { document.getElementById(id).value = ''; });
 
         if (type === 'pengantar') {
@@ -997,11 +1085,13 @@
         const need = {
           pengantar: { 'inp-nomor-pengantar': 'nomor surat pengantar', 'inp-tanggal-pengantar': 'tanggal surat pengantar', 'inp-pengirim-pengantar': 'pengirim pengantar' },
           nphd: { 'inp-nomor-nphd': 'nomor perjanjian hibah', 'inp-nama-satker': 'nama satker', 'inp-pemberi-hibah': 'pemberi hibah' },
+          bast: {},
           ringkasan: { 'inp-kode-satker': 'kode satker', 'inp-nama-satker': 'nama satker' }
         }[type];
         const miss = Object.keys(need).filter(id => !document.getElementById(id).value.trim()).map(id => need[id]);
         msg.textContent = miss.length
           ? `${file.name}: sebagian belum terbaca, mohon isi manual → ${miss.join(', ')}.`
+          : type === 'bast' ? `${file.name} selesai dibaca. Lihat hasilnya di Analisis Kesesuaian Dokumen.`
           : `Berhasil mengekstrak data dari ${file.name}. Formulir terisi otomatis, silakan periksa.`;
         if (!miss.length) setTimeout(() => { banner.classList.add('hidden'); }, 4000);
       } catch (err) {
@@ -1017,6 +1107,7 @@
         const c = document.getElementById(id).cloneNode(true);
         c.classList.remove('shadow-xl');
         c.style.margin = '0';
+        c.style.minHeight = '296mm'; // sedikit di bawah A4 agar pembulatan tidak menambah halaman kosong
         element.appendChild(c);
       });
       const btn = document.getElementById('btn-download');
